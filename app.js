@@ -36,6 +36,7 @@
     milkLF: { p: 25, c: 13, f: 0.5, fib: 0, k: 157 },
     paneer: { p: 20, c: 4, f: 18, fib: 0, k: 258 },
     paneerLF: { p: 20, c: 3.5, f: 11, fib: 0, k: 193 },
+    soya: { p: 15.6, c: 9.9, f: 0.2, fib: 3.9, k: 104 },
   };
 
   let state = {
@@ -404,6 +405,10 @@
       const pn = $("useLowFatPaneer").checked ? p.paneerLF : p.paneer;
       addMacros(pn);
       toast(`Added 100g paneer (+${pn.p}g P)`);
+    } else if (kind === "soya") {
+      const sy = p.soya || DEFAULT_PRESETS.soya;
+      addMacros(sy);
+      toast(`Added 30g soya chunks (+${sy.p}g P)`);
     } else if (kind === "otherP5") {
       pushUndo();
       $("f_pro").value = round1(num("f_pro") + 5);
@@ -751,6 +756,10 @@
     $("p_pan_p").value = p.paneer.p;
     $("p_pan_k").value = p.paneer.k;
     $("p_pan_cf").value = `${p.paneer.c}/${p.paneer.f}`;
+    const sy = p.soya || DEFAULT_PRESETS.soya;
+    $("p_soya_p").value = sy.p;
+    $("p_soya_k").value = sy.k;
+    $("p_soya_cf").value = `${sy.c}/${sy.f}`;
   }
 
   function parseCF(str, fallbackC, fallbackF) {
@@ -957,11 +966,13 @@
       const [yc, yf] = parseCF($("p_yeast_cf").value, 4, 2);
       const [mc, mf] = parseCF($("p_milk_cf").value, 16, 14);
       const [pc, pf] = parseCF($("p_pan_cf").value, 4, 18);
+      const [sc, sf] = parseCF($("p_soya_cf").value, 9.9, 0.2);
       state.presets = {
         ...state.presets,
         yeast: { p: num("p_yeast_p"), k: num("p_yeast_k"), c: yc, f: yf, fib: 1 },
         milk: { p: num("p_milk_p"), k: num("p_milk_k"), c: mc, f: mf, fib: 0 },
         paneer: { p: num("p_pan_p"), k: num("p_pan_k"), c: pc, f: pf, fib: 0 },
+        soya: { p: num("p_soya_p"), k: num("p_soya_k"), c: sc, f: sf, fib: 3.9 },
       };
       saveJSON(STORE_KEYS.PRESETS, state.presets);
       toast("Custom presets saved!", "good");
