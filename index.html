@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="auto">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f766e" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>AKFitnessSpace — Daily Logger</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <div class="app-shell">
+    <!-- Top Sticky Bar -->
+    <header class="top-header">
+      <div class="header-row">
+        <div class="brand">
+          <div class="brand-dot">AK</div>
+          <span>AKFitnessSpace</span>
+        </div>
+        <button id="statusPill" class="status-pill" type="button" title="Open Sync settings">
+          <span class="status-dot"></span>
+          <span id="statusText">Setup needed</span>
+        </button>
+      </div>
+      <div class="date-bar">
+        <button id="prevDayBtn" class="icon-btn" type="button" aria-label="Previous day">&lsaquo;</button>
+        <input id="logDate" class="date-input" type="date" aria-label="Log date" />
+        <button id="todayBtn" class="today-btn" type="button">Today</button>
+        <button id="nextDayBtn" class="icon-btn" type="button" aria-label="Next day">&rsaquo;</button>
+      </div>
+    </header>
+
+    <!-- ============ TAB 1: TODAY (CORE + NUTRITION + HABITS) ============ -->
+    <main id="view-today" class="view active">
+      <section class="card">
+        <div class="card-title">
+          <span>Daily Snapshot</span>
+          <span id="dayLoadedBadge" class="badge">Local Draft</span>
+        </div>
+        <div class="kpi-grid cols-4">
+          <div class="kpi-tile">
+            <div class="kpi-label"><span>Calories</span><span id="tgtCalLbl">/1914</span></div>
+            <div class="kpi-val" id="kpiCal">0</div>
+            <div class="bar"><span id="barCal" style="width:0%"></span></div>
+          </div>
+          <div class="kpi-tile">
+            <div class="kpi-label"><span>Protein</span><span id="tgtProLbl">/132g</span></div>
+            <div class="kpi-val" id="kpiPro">0<small>g</small></div>
+            <div class="bar"><span id="barPro" style="width:0%"></span></div>
+          </div>
+          <div class="kpi-tile">
+            <div class="kpi-label"><span>Water</span><span id="tgtWatLbl">/2.5L</span></div>
+            <div class="kpi-val" id="kpiWat">0<small>L</small></div>
+            <div class="bar"><span id="barWat" style="width:0%"></span></div>
+          </div>
+          <div class="kpi-tile">
+            <div class="kpi-label"><span>Pushups</span><span id="tgtPushLbl">/200</span></div>
+            <div class="kpi-val" id="kpiPush">0</div>
+            <div class="bar"><span id="barPush" style="width:0%"></span></div>
+          </div>
+        </div>
+        <div class="macro-check-row">
+          <span>Macro kcal: <strong id="macroKcalCheck">0 kcal</strong></span>
+          <span>P/C/F: <strong id="macroSplitLbl">0 / 0 / 0 g</strong></span>
+          <span id="cutoffBadge">Cutoff: <strong>20:30</strong></span>
+        </div>
+      </section>
+
+      <!-- Quick 1-Tap Logger -->
+      <section class="card">
+        <div class="card-title">
+          <span>Quick Add — Protein, Water &amp; Pushups</span>
+          <button id="undoQuickBtn" class="badge" type="button" style="border:none;cursor:pointer;">Undo</button>
+        </div>
+        <div class="quick-row">
+          <button class="quick-btn" type="button" data-quick="yeast">+1 Yeast Scoop <small>+25g P</small></button>
+          <button class="quick-btn" type="button" data-quick="milk">+500ml HP Milk <small>+25g P</small></button>
+          <button class="quick-btn" type="button" data-quick="paneer">+100g Paneer <small>+20g P</small></button>
+          <button class="quick-btn" type="button" data-quick="otherP5">+5g Other P</button>
+          <button class="quick-btn" type="button" data-quick="otherP10">+10g Other P</button>
+          <button class="quick-btn" type="button" data-quick="water25">+250ml Water</button>
+          <button class="quick-btn" type="button" data-quick="water50">+500ml Water</button>
+          <button class="quick-btn" type="button" data-quick="push50">+50 Pushups</button>
+          <button class="quick-btn" type="button" data-quick="push200">200 Pushups ✓</button>
+        </div>
+        <div class="swap-toggle-row">
+          <label><input type="checkbox" id="useLowFatMilk" /> Use low-fat / skim HP milk preset</label>
+          <label><input type="checkbox" id="useLowFatPaneer" /> Use low-fat paneer preset</label>
+        </div>
+      </section>
+
+      <!-- Core & Body -->
+      <section class="card">
+        <div class="card-title"><span>Core &amp; Body</span></div>
+        <div class="form-grid">
+          <div class="field">
+            <label for="f_weight">Weight (kg) <span class="tgt" id="t_weight">Target 66</span></label>
+            <input id="f_weight" data-col="Weight (kg)" type="number" step="0.1" inputmode="decimal" placeholder="65.5" />
+          </div>
+          <div class="field">
+            <label for="f_bf">Body Fat (%)</label>
+            <input id="f_bf" data-col="Body Fat (%)" type="number" step="0.1" inputmode="decimal" placeholder="e.g. 16.5" />
+          </div>
+        </div>
+      </section>
+
+      <!-- Nutrition & Timing -->
+      <section class="card">
+        <div class="card-title">
+          <span>Nutrition &amp; Timing</span>
+          <button id="syncMacroKcalBtn" class="badge" type="button" style="border:none;cursor:pointer;">Use macro kcal</button>
+        </div>
+        <div class="form-grid">
+          <div class="field">
+            <label for="f_cal">Calories (kcal) <span class="tgt" id="t_cal">1914</span></label>
+            <input id="f_cal" data-col="Calories (kcal)" type="number" step="1" inputmode="numeric" placeholder="0" />
+          </div>
+          <div class="field">
+            <label for="f_pro">Protein (g) <span class="tgt" id="t_pro">132</span></label>
+            <input id="f_pro" data-col="Protein (g)" type="number" step="0.5" inputmode="decimal" placeholder="0" />
+          </div>
+          <div class="field">
+            <label for="f_carb">Carbs (g) <span class="tgt" id="t_carb">198</span></label>
+            <input id="f_carb" data-col="Carbs (g)" type="number" step="0.5" inputmode="decimal" placeholder="0" />
+          </div>
+          <div class="field">
+            <label for="f_fat">Fat (g) <span class="tgt" id="t_fat">66</span></label>
+            <input id="f_fat" data-col="Fat (g)" type="number" step="0.5" inputmode="decimal" placeholder="0" />
+          </div>
+          <div class="field">
+            <label for="f_fiber">Fiber (g) <span class="tgt" id="t_fiber">30</span></label>
+            <input id="f_fiber" data-col="Fiber (g)" type="number" step="0.5" inputmode="decimal" placeholder="0" />
+          </div>
+          <div class="field">
+            <label for="f_water">Water (L) <span class="tgt" id="t_water">2.5</span></label>
+            <input id="f_water" data-col="Water (L)" type="number" step="0.1" inputmode="decimal" placeholder="0" />
+          </div>
+          <div class="field">
+            <label for="f_caff">Caffeine / Coffee</label>
+            <input id="f_caff" data-col="Caffeine / Coffee" type="text" placeholder="e.g. 1 black coffee" />
+          </div>
+          <div class="field">
+            <label for="f_mealTime">Last Meal Time <span class="tgt" id="t_cutoff">≤ 20:30</span></label>
+            <input id="f_mealTime" data-col="Last Meal Time" type="time" />
+          </div>
+        </div>
+      </section>
+
+      <!-- Training & Habits -->
+      <section class="card">
+        <div class="card-title"><span>Training &amp; Habits</span></div>
+        <div class="habit-toggles">
+          <label class="toggle-chip" id="lbl_hiit">
+            <input id="f_hiit" data-col="Morning HIIT" type="checkbox" />
+            <span>Morning HIIT</span>
+            <small>5:00 AM</small>
+          </label>
+          <label class="toggle-chip" id="lbl_gym">
+            <input id="f_gym" data-col="Evening Gym / Band" type="checkbox" />
+            <span>Gym / Band</span>
+            <small>6:30 PM</small>
+          </label>
+          <label class="toggle-chip" id="lbl_supp">
+            <input id="f_supp" data-col="Supplements Taken" type="checkbox" />
+            <span>Supplements</span>
+            <small>Ashwa + Multi</small>
+          </label>
+        </div>
+
+        <div class="form-grid">
+          <div class="field">
+            <label for="f_pushups">Pushups <span class="tgt" id="t_pushups">200</span></label>
+            <input id="f_pushups" data-col="Pushups" type="number" step="1" inputmode="numeric" placeholder="0" />
+          </div>
+          <div class="field">
+            <label for="f_wType">Workout Type</label>
+            <select id="f_wType" data-col="Workout Type">
+              <option value="">— Select —</option>
+              <option value="HIIT">HIIT</option>
+              <option value="Strength">Strength</option>
+              <option value="Resistance Band">Resistance Band</option>
+              <option value="Run">Run</option>
+              <option value="Walk">Walk</option>
+              <option value="Swim">Swim</option>
+              <option value="Cycling">Cycling</option>
+              <option value="Rest">Rest</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="f_wDur">Duration (min)</label>
+            <input id="f_wDur" data-col="Workout Duration (min)" type="number" step="1" inputmode="numeric" placeholder="60" />
+          </div>
+          <div class="field">
+            <label for="f_wHr">Avg Workout HR</label>
+            <input id="f_wHr" data-col="Avg Workout HR" type="number" step="1" inputmode="numeric" placeholder="bpm" />
+          </div>
+          <div class="field">
+            <label>Energy (1–5)</label>
+            <div class="seg-row" data-seg-target="f_energy">
+              <button type="button" class="seg-btn" data-val="1">1</button>
+              <button type="button" class="seg-btn" data-val="2">2</button>
+              <button type="button" class="seg-btn" data-val="3">3</button>
+              <button type="button" class="seg-btn" data-val="4">4</button>
+              <button type="button" class="seg-btn" data-val="5">5</button>
+            </div>
+            <input id="f_energy" data-col="Energy (1-5)" type="hidden" />
+          </div>
+          <div class="field">
+            <label>Stress (1–5)</label>
+            <div class="seg-row" data-seg-target="f_stress">
+              <button type="button" class="seg-btn" data-val="1">1</button>
+              <button type="button" class="seg-btn" data-val="2">2</button>
+              <button type="button" class="seg-btn" data-val="3">3</button>
+              <button type="button" class="seg-btn" data-val="4">4</button>
+              <button type="button" class="seg-btn" data-val="5">5</button>
+            </div>
+            <input id="f_stress" data-col="Stress (1-5)" type="hidden" />
+          </div>
+          <div class="field full">
+            <label for="f_notes">Notes</label>
+            <textarea id="f_notes" data-col="Notes" placeholder="Meals, PRs, fatigue, travel notes..."></textarea>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- ============ TAB 2: FITBIT AIR (ACTIVITY, SLEEP, VITALS) ============ -->
+    <main id="view-fitbit" class="view">
+      <section class="card">
+        <div class="card-title">
+          <span>Quick Smart Paste</span>
+          <span class="badge">Optional</span>
+        </div>
+        <div class="field">
+          <textarea id="smartPasteBox" placeholder="Paste quick text, e.g.: steps 9800, azm 52, sleep 7.5h, score 86, rhr 54, hrv 64, spo2 97, readiness 78"></textarea>
+        </div>
+        <div class="btn-row" style="margin-top:8px;">
+          <button id="smartParseBtn" class="btn btn-sm btn-primary" type="button">Auto-fill Fitbit Fields</button>
+          <button id="clearPasteBtn" class="btn btn-sm" type="button">Clear Box</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-title"><span>Activity &amp; Cardio Load</span></div>
+        <div class="form-grid">
+          <div class="field">
+            <label for="f_steps">Steps <span class="tgt" id="t_steps">10000</span></label>
+            <input id="f_steps" data-col="Steps" type="number" step="1" inputmode="numeric" placeholder="0" />
+          </div>
+          <div class="field">
+            <label for="f_dist">Distance (km)</label>
+            <input id="f_dist" data-col="Distance (km)" type="number" step="0.01" inputmode="decimal" placeholder="0.0" />
+          </div>
+          <div class="field">
+            <label for="f_azm">Active Zone Min <span class="tgt" id="t_azm">45</span></label>
+            <input id="f_azm" data-col="Active Zone Min" type="number" step="1" inputmode="numeric" placeholder="0" />
+          </div>
+          <div class="field">
+            <label for="f_vig">Vigorous+Peak Min</label>
+            <input id="f_vig" data-col="Vigorous+Peak Min" type="number" step="1" inputmode="numeric" placeholder="0" />
+          </div>
+          <div class="field">
+            <label for="f_sed">Sedentary (h)</label>
+            <input id="f_sed" data-col="Sedentary (h)" type="number" step="0.1" inputmode="decimal" placeholder="0" />
+          </div>
+          <div class="field">
+            <label for="f_tcal">Total Cal Burned</label>
+            <input id="f_tcal" data-col="Total Cal Burned" type="number" step="1" inputmode="numeric" placeholder="0" />
+          </div>
+          <div class="field">
+            <label for="f_acal">Active Cal Burned</label>
+            <input id="f_acal" data-col="Active Cal Burned" type="number" step="1" inputmode="numeric" placeholder="0" />
+          </div>
+          <div class="field">
+            <label for="f_cload">Cardio Load</label>
+            <input id="f_cload" data-col="Cardio Load" type="number" step="1" inputmode="numeric" placeholder="0" />
+          </div>
+          <div class="field">
+            <label for="f_wtload">Weekly Target Load</label>
+            <input id="f_wtload" data-col="Weekly Target Load" type="number" step="1" inputmode="numeric" placeholder="0" />
+          </div>
+          <div class="field full">
+            <label>Training Status</label>
+            <div class="seg-row" data-seg-target="f_tstat">
+              <button type="button" class="seg-btn" data-val="Under training">Under training</button>
+              <button type="button" class="seg-btn" data-val="Improving fitness">Improving</button>
+              <button type="button" class="seg-btn" data-val="Over training">Over training</button>
+            </div>
+            <input id="f_tstat" data-col="Training Status" type="hidden" />
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-title">
+          <span>Sleep Stages</span>
+          <span id="sleepSumBadge" class="badge">0 min staged</span>
+        </div>
+        <div class="form-grid">
+          <div class="field">
+            <label for="f_sleepH">Sleep Duration (h) <span class="tgt" id="t_sleepH">7.5</span></label>
+            <input id="f_sleepH" data-col="Sleep Duration (h)" type="number" step="0.05" inputmode="decimal" placeholder="7.5" />
+          </div>
+          <div class="field">
+            <label for="f_sleepS">Sleep Score <span class="tgt" id="t_sleepS">85</span></label>
+            <input id="f_sleepS" data-col="Sleep Score" type="number" step="1" min="0" max="100" inputmode="numeric" placeholder="85" />
+          </div>
+          <div class="field">
+            <label for="f_deep">Deep Sleep (min)</label>
+            <input id="f_deep" data-col="Deep Sleep (min)" type="number" step="1" inputmode="numeric" placeholder="0" />
+          </div>
+          <div class="field">
+            <label for="f_rem">REM Sleep (min)</label>
+            <input id="f_rem" data-col="REM Sleep (min)" type="number" step="1" inputmode="numeric" placeholder="0" />
+          </div>
+          <div class="field">
+            <label for="f_light">Light Sleep (min)</label>
+            <input id="f_light" data-col="Light Sleep (min)" type="number" step="1" inputmode="numeric" placeholder="0" />
+          </div>
+          <div class="field">
+            <label for="f_awake">Awake (min)</label>
+            <input id="f_awake" data-col="Awake (min)" type="number" step="1" inputmode="numeric" placeholder="0" />
+          </div>
+          <div class="field">
+            <label for="f_nap">Nap (min)</label>
+            <input id="f_nap" data-col="Nap (min)" type="number" step="1" inputmode="numeric" placeholder="0" />
+          </div>
+        </div>
+        <div class="sleep-strip">
+          <div id="segDeep" class="seg-deep" style="width:0%"></div>
+          <div id="segRem" class="seg-rem" style="width:0%"></div>
+          <div id="segLight" class="seg-light" style="width:0%"></div>
+          <div id="segAwake" class="seg-awake" style="width:0%"></div>
+        </div>
+        <div class="legend">
+          <span><i style="background:#6366f1"></i>Deep <b id="pctDeep">0%</b></span>
+          <span><i style="background:#06b6d4"></i>REM <b id="pctRem">0%</b></span>
+          <span><i style="background:#60a5fa"></i>Light <b id="pctLight">0%</b></span>
+          <span><i style="background:#f59e0b"></i>Awake <b id="pctAwake">0%</b></span>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-title">
+          <span>Vitals &amp; Recovery</span>
+          <span id="readinessBadge" class="badge">—</span>
+        </div>
+        <div class="form-grid">
+          <div class="field">
+            <label for="f_ready">Daily Readiness (0–100) <span class="tgt" id="t_ready">65</span></label>
+            <input id="f_ready" data-col="Daily Readiness (0-100)" type="number" min="0" max="100" step="1" inputmode="numeric" placeholder="0" />
+          </div>
+          <div class="field">
+            <label for="f_rhr">Resting HR (bpm)</label>
+            <input id="f_rhr" data-col="Resting HR (bpm)" type="number" step="1" inputmode="numeric" placeholder="55" />
+          </div>
+          <div class="field full">
+            <label>Resilience</label>
+            <div class="seg-row" data-seg-target="f_resil">
+              <button type="button" class="seg-btn" data-val="Optimal">Optimal</button>
+              <button type="button" class="seg-btn" data-val="Balanced">Balanced</button>
+              <button type="button" class="seg-btn" data-val="Low">Low</button>
+            </div>
+            <input id="f_resil" data-col="Resilience" type="hidden" />
+          </div>
+          <div class="field">
+            <label for="f_hrv">HRV RMSSD (ms)</label>
+            <input id="f_hrv" data-col="HRV RMSSD (ms)" type="number" step="1" inputmode="numeric" placeholder="0" />
+          </div>
+          <div class="field">
+            <label for="f_spo2">SpO2 (%) <span class="tgt">≥ 95</span></label>
+            <input id="f_spo2" data-col="SpO2 (%)" type="number" step="0.1" inputmode="decimal" placeholder="97" />
+          </div>
+          <div class="field">
+            <label for="f_br">Breathing Rate (br/min)</label>
+            <input id="f_br" data-col="Breathing Rate (br/min)" type="number" step="0.1" inputmode="decimal" placeholder="14.5" />
+          </div>
+          <div class="field">
+            <label for="f_temp">Skin Temp Dev (°C)</label>
+            <input id="f_temp" data-col="Skin Temp Dev (°C)" type="number" step="0.1" inputmode="decimal" placeholder="0.0" />
+          </div>
+          <div class="field">
+            <label for="f_vo2">VO2 Max</label>
+            <input id="f_vo2" data-col="VO2 Max" type="number" step="0.1" inputmode="decimal" placeholder="0" />
+          </div>
+          <div class="field">
+            <label>AFib Alert?</label>
+            <div class="seg-row" data-seg-target="f_afib">
+              <button type="button" class="seg-btn" data-val="No">No</button>
+              <button type="button" class="seg-btn" data-val="Yes">Yes</button>
+            </div>
+            <input id="f_afib" data-col="AFib Alert?" type="hidden" />
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- ============ TAB 3: MORE (WORKOUT SESSION, BODY TAPE, MONTHLY) ============ -->
+    <main id="view-more" class="view">
+      <div class="sub-tabs">
+        <button class="sub-tab active" type="button" data-sub="workout">Workout Log</button>
+        <button class="sub-tab" type="button" data-sub="body">Weekly Tape</button>
+        <button class="sub-tab" type="button" data-sub="monthly">Health Guardian</button>
+      </div>
+
+      <!-- Sub-panel: Workout Session -->
+      <section id="sub-workout" class="sub-panel active card">
+        <div class="card-title">
+          <span>Append Workout Session</span>
+          <span id="paceBadge" class="badge">Training &amp; Workouts</span>
+        </div>
+        <div class="form-grid">
+          <div class="field">
+            <label for="w_date">Date</label>
+            <input id="w_date" type="date" />
+          </div>
+          <div class="field">
+            <label for="w_type">Workout Type</label>
+            <select id="w_type">
+              <option value="HIIT">HIIT</option>
+              <option value="Strength Training">Strength Training</option>
+              <option value="Resistance Band">Resistance Band</option>
+              <option value="Run">Run</option>
+              <option value="Walk">Walk</option>
+              <option value="Swim">Swim</option>
+              <option value="Cycling">Cycling</option>
+              <option value="Yoga / Mobility">Yoga / Mobility</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="w_src">Source</label>
+            <select id="w_src">
+              <option value="Auto-Detected">Auto-Detected</option>
+              <option value="Manual (Phone GPS)">Manual (Phone GPS)</option>
+              <option value="Manual Entry">Manual Entry</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="w_start">Start Time</label>
+            <input id="w_start" type="time" value="05:00" />
+          </div>
+          <div class="field">
+            <label for="w_dur">Duration (min)</label>
+            <input id="w_dur" type="number" step="1" inputmode="numeric" placeholder="30" />
+          </div>
+          <div class="field">
+            <label for="w_dist">Distance (km)</label>
+            <input id="w_dist" type="number" step="0.01" inputmode="decimal" placeholder="0" />
+          </div>
+          <div class="field">
+            <label for="w_cad">Avg Cadence (spm)</label>
+            <input id="w_cad" type="number" step="1" inputmode="numeric" />
+          </div>
+          <div class="field">
+            <label for="w_elev">Elevation Gain (m)</label>
+            <input id="w_elev" type="number" step="1" inputmode="numeric" />
+          </div>
+          <div class="field">
+            <label for="w_avgHr">Avg HR (bpm)</label>
+            <input id="w_avgHr" type="number" step="1" inputmode="numeric" />
+          </div>
+          <div class="field">
+            <label for="w_maxHr">Max HR (bpm)</label>
+            <input id="w_maxHr" type="number" step="1" inputmode="numeric" />
+          </div>
+          <div class="field">
+            <label for="w_azm">Active Zone Min</label>
+            <input id="w_azm" type="number" step="1" inputmode="numeric" />
+          </div>
+          <div class="field">
+            <label for="w_load">Cardio Load</label>
+            <input id="w_load" type="number" step="1" inputmode="numeric" />
+          </div>
+          <div class="field">
+            <label for="w_cal">Calories Burned</label>
+            <input id="w_cal" type="number" step="1" inputmode="numeric" />
+          </div>
+          <div class="field">
+            <label for="w_rpe">RPE (1–10)</label>
+            <input id="w_rpe" type="number" min="1" max="10" step="1" inputmode="numeric" placeholder="7" />
+          </div>
+          <div class="field">
+            <label for="w_light">Light HR (min)</label>
+            <input id="w_light" type="number" step="1" inputmode="numeric" />
+          </div>
+          <div class="field">
+            <label for="w_mod">Moderate HR (min)</label>
+            <input id="w_mod" type="number" step="1" inputmode="numeric" />
+          </div>
+          <div class="field">
+            <label for="w_vig">Vigorous HR (min)</label>
+            <input id="w_vig" type="number" step="1" inputmode="numeric" />
+          </div>
+          <div class="field">
+            <label for="w_peak">Peak HR (min)</label>
+            <input id="w_peak" type="number" step="1" inputmode="numeric" />
+          </div>
+          <div class="field full">
+            <label for="w_notes">Sets / Reps / Pushups Note</label>
+            <textarea id="w_notes" placeholder="e.g. Bench 4x8, Squats 4x10, 200 pushups"></textarea>
+          </div>
+        </div>
+        <button id="saveWorkoutBtn" class="btn btn-primary btn-block" style="margin-top:12px;" type="button">
+          Log Workout Session to Sheet
+        </button>
+      </section>
+
+      <!-- Sub-panel: Weekly Body Tape -->
+      <section id="sub-body" class="sub-panel card">
+        <div class="card-title">
+          <span>Weekly Tape &amp; Composition</span>
+          <span id="ratioBadge" class="badge">WHtR: —</span>
+        </div>
+        <div class="form-grid">
+          <div class="field">
+            <label for="b_week">Week # (1–52)</label>
+            <input id="b_week" type="number" min="1" max="52" step="1" inputmode="numeric" placeholder="Auto from date" />
+          </div>
+          <div class="field">
+            <label for="b_bf">Body Fat (%)</label>
+            <input id="b_bf" type="number" step="0.1" inputmode="decimal" />
+          </div>
+          <div class="field">
+            <label for="b_uw">Upper Waist (in)</label>
+            <input id="b_uw" type="number" step="0.1" inputmode="decimal" />
+          </div>
+          <div class="field">
+            <label for="b_lw">Lower Waist (in)</label>
+            <input id="b_lw" type="number" step="0.1" inputmode="decimal" />
+          </div>
+          <div class="field">
+            <label for="b_hips">Hips (in)</label>
+            <input id="b_hips" type="number" step="0.1" inputmode="decimal" />
+          </div>
+          <div class="field">
+            <label for="b_chest">Chest (in)</label>
+            <input id="b_chest" type="number" step="0.1" inputmode="decimal" />
+          </div>
+          <div class="field">
+            <label for="b_armL">Arm L (in)</label>
+            <input id="b_armL" type="number" step="0.1" inputmode="decimal" />
+          </div>
+          <div class="field">
+            <label for="b_armR">Arm R (in)</label>
+            <input id="b_armR" type="number" step="0.1" inputmode="decimal" />
+          </div>
+          <div class="field">
+            <label for="b_thigh">Thigh (in)</label>
+            <input id="b_thigh" type="number" step="0.1" inputmode="decimal" />
+          </div>
+          <div class="field">
+            <label for="b_neck">Neck (in)</label>
+            <input id="b_neck" type="number" step="0.1" inputmode="decimal" />
+          </div>
+          <div class="field full">
+            <label for="b_notes">Notes</label>
+            <textarea id="b_notes" placeholder="Morning fasted tape measurement"></textarea>
+          </div>
+        </div>
+        <button id="saveBodyBtn" class="btn btn-primary btn-block" style="margin-top:12px;" type="button">
+          Save Weekly Tape to Sheet
+        </button>
+      </section>
+
+      <!-- Sub-panel: Monthly Clinical & Health Guardian -->
+      <section id="sub-monthly" class="sub-panel card">
+        <div class="card-title">
+          <span>Monthly Health Guardian &amp; Labs</span>
+          <span class="badge">Premium / Labs</span>
+        </div>
+        <div class="form-grid">
+          <div class="field">
+            <label for="m_month">Month</label>
+            <input id="m_month" type="month" />
+          </div>
+          <div class="field">
+            <label for="m_bp">Manual BP (Sys/Dia)</label>
+            <input id="m_bp" type="text" placeholder="e.g. 118/76" />
+          </div>
+          <div class="field">
+            <label for="m_bpTrend">BP Trend (Guardian)</label>
+            <select id="m_bpTrend">
+              <option value="">— Select —</option>
+              <option value="Normal">Normal</option>
+              <option value="Elevated">Elevated</option>
+              <option value="Watch / Alert">Watch / Alert</option>
+              <option value="N/A">N/A</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="m_irTrend">Insulin Resistance Trend</label>
+            <select id="m_irTrend">
+              <option value="">— Select —</option>
+              <option value="Optimal">Optimal</option>
+              <option value="Monitor">Monitor</option>
+              <option value="Watch / Alert">Watch / Alert</option>
+              <option value="N/A">N/A</option>
+            </select>
+          </div>
+          <div class="field full">
+            <label for="m_sbq">Sleep Breathing Quality</label>
+            <select id="m_sbq">
+              <option value="">— Select —</option>
+              <option value="Consistent">Consistent</option>
+              <option value="Mild Variations">Mild Variations</option>
+              <option value="Watch / Alert">Watch / Alert</option>
+              <option value="N/A">N/A</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="m_glu">Fasting Glucose (mg/dL)</label>
+            <input id="m_glu" type="number" step="1" inputmode="numeric" />
+          </div>
+          <div class="field">
+            <label for="m_hba1c">HbA1c (%)</label>
+            <input id="m_hba1c" type="number" step="0.1" inputmode="decimal" />
+          </div>
+          <div class="field full">
+            <label for="m_notes">Notes / Lab Follow-up</label>
+            <textarea id="m_notes"></textarea>
+          </div>
+        </div>
+        <button id="saveMonthlyBtn" class="btn btn-primary btn-block" style="margin-top:12px;" type="button">
+          Save Monthly Check-in
+        </button>
+      </section>
+
+      <!-- Recent History & Offline Queue -->
+      <section class="card">
+        <div class="card-title">
+          <span>Recent Entries</span>
+          <button id="refreshRecentBtn" class="badge" type="button" style="border:none;cursor:pointer;">Refresh</button>
+        </div>
+        <div id="queueBox" class="hidden" style="margin-bottom:10px;">
+          <button id="flushQueueBtn" class="btn btn-sm btn-primary btn-block" type="button">
+            Retry Pending Offline Sync (0)
+          </button>
+        </div>
+        <div id="recentList"><div class="field-hint">Tap any saved day below to edit it in Today/Fitbit Air.</div></div>
+      </section>
+    </main>
+
+    <!-- ============ TAB 4: SYNC & SETUP ============ -->
+    <main id="view-sync" class="view">
+      <section class="card">
+        <div class="card-title">
+          <span>Google Sheet Connection</span>
+          <button id="themeToggleBtn" class="badge" type="button" style="border:none;cursor:pointer;">Theme: Auto</button>
+        </div>
+        <div class="form-grid">
+          <div class="field full">
+            <label for="s_url">Apps Script Web App URL</label>
+            <input id="s_url" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
+            <div class="field-hint">Must end in <code>/exec</code> with access set to <b>Anyone</b>.</div>
+          </div>
+          <div class="field full">
+            <label for="s_token">Optional Passcode (matches SECRET_TOKEN)</label>
+            <input id="s_token" type="password" placeholder="Leave blank if disabled in Code.gs" />
+          </div>
+        </div>
+        <div class="btn-row" style="margin-top:10px;">
+          <button id="saveConfigBtn" class="btn btn-primary" type="button">Save &amp; Test</button>
+          <button id="pullTargetsBtn" class="btn" type="button">Pull Targets</button>
+          <button id="loadDayBtn" class="btn" type="button">Load Day</button>
+        </div>
+        <div class="swap-toggle-row" style="margin-top:10px;">
+          <label><input type="checkbox" id="s_autoLoad" checked /> Auto-load day from Sheet when switching dates</label>
+          <label><input type="checkbox" id="s_clearEmpty" /> Overwrite Sheet cells with blanks (off = safe merge)</label>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-title"><span>Quick-Add Protein Presets (Edit to Match Labels)</span></div>
+        <div class="form-grid cols-3">
+          <div class="field">
+            <label>Yeast Scoop (g P)</label>
+            <input id="p_yeast_p" type="number" step="0.5" />
+          </div>
+          <div class="field">
+            <label>Yeast (kcal)</label>
+            <input id="p_yeast_k" type="number" step="1" />
+          </div>
+          <div class="field">
+            <label>Yeast (C/F g)</label>
+            <input id="p_yeast_cf" type="text" placeholder="4/2" />
+          </div>
+          <div class="field">
+            <label>Milk 500ml (g P)</label>
+            <input id="p_milk_p" type="number" step="0.5" />
+          </div>
+          <div class="field">
+            <label>Milk (kcal)</label>
+            <input id="p_milk_k" type="number" step="1" />
+          </div>
+          <div class="field">
+            <label>Milk (C/F g)</label>
+            <input id="p_milk_cf" type="text" placeholder="16/14" />
+          </div>
+          <div class="field">
+            <label>Paneer 100g (g P)</label>
+            <input id="p_pan_p" type="number" step="0.5" />
+          </div>
+          <div class="field">
+            <label>Paneer (kcal)</label>
+            <input id="p_pan_k" type="number" step="1" />
+          </div>
+          <div class="field">
+            <label>Paneer (C/F g)</label>
+            <input id="p_pan_cf" type="text" placeholder="4/18" />
+          </div>
+        </div>
+        <button id="savePresetsBtn" class="btn btn-sm btn-block" style="margin-top:10px;" type="button">Save Presets</button>
+      </section>
+
+      <section class="card">
+        <div class="card-title"><span>Local Backup</span></div>
+        <div class="btn-row">
+          <button id="exportJsonBtn" class="btn btn-sm" type="button">Export JSON</button>
+          <button id="exportCsvBtn" class="btn btn-sm" type="button">Export CSV</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <details class="guide" open>
+          <summary>First-Time Setup (Apps Script + GitHub Pages)</summary>
+          <ol>
+            <li>Open your <b>AKFitnessSpace</b> Google Sheet → <code>Extensions → Apps Script</code>.</li>
+            <li>Replace the default code with <code>apps-script/Code.gs</code> from this repo and click <b>Save</b>.</li>
+            <li>Click <b>Deploy → New deployment</b> → type <b>Web app</b>.</li>
+            <li>Set <b>Execute as: Me</b> and <b>Who has access: Anyone</b>, then Authorize &amp; copy the <code>/exec</code> URL.</li>
+            <li>Paste the <code>/exec</code> URL above and tap <b>Save &amp; Test</b> (then <b>Pull Targets</b>).</li>
+            <li>To fix any <i>"Network error"</i>: verify the URL ends in <code>/exec</code> (not <code>/dev</code>) and access is set to <b>Anyone</b>.</li>
+          </ol>
+        </details>
+      </section>
+    </main>
+  </div>
+
+  <!-- Sticky Save Bar (shown on Today & Fitbit Air tabs) -->
+  <div id="saveBar" class="save-bar">
+    <div class="save-bar-inner">
+      <div class="save-summary">
+        <strong id="saveDateLabel">Today</strong>
+        <span id="saveFilledCount">0 fields filled · safe merge</span>
+      </div>
+      <button id="saveDailyBtn" class="btn btn-primary" type="button" style="min-height:42px;padding:0 18px;">
+        Save to Sheet
+      </button>
+    </div>
+  </div>
+
+  <!-- Bottom Navigation -->
+  <nav class="bottom-nav" aria-label="Main navigation">
+    <div class="bottom-nav-inner">
+      <button class="nav-btn active" type="button" data-tab="today">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V10"/><path d="M18 20V4"/><path d="M6 20v-4"/></svg>
+        <span>Today</span>
+      </button>
+      <button class="nav-btn" type="button" data-tab="fitbit">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+        <span>Fitbit Air</span>
+      </button>
+      <button class="nav-btn" type="button" data-tab="more">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        <span>Log &amp; Tape</span>
+      </button>
+      <button class="nav-btn" type="button" data-tab="sync">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1.02 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span>Sync</span>
+      </button>
+    </div>
+  </nav>
+
+  <script src="./app.js"></script>
+</body>
+</html>
